@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghi Chú & Trợ Lý Thời Gian - Yến Nhi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #faf7f5;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f5f0eb; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #e2d9d0; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .tab-btn.active {
+            background-color: #bae6fd;
+            color: #0369a1;
+            box-shadow: 0 2px 8px rgba(186, 230, 253, 0.5);
+        }
+        .tab-btn.active-rose {
+            background-color: #fecdd3;
+            color: #be123c;
+            box-shadow: 0 2px 8px rgba(254, 205, 211, 0.5);
+        }
+
+        /* 3D Card Flip Animation for Daily Energy */
+        .card-perspective {
+            perspective: 1000px;
+        }
+        .card-inner {
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .card-inner.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        @keyframes pulse-subtle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-pulse-subtle {
+            animation: pulse-subtle 3s infinite ease-in-out;
+        }
+
+        /* PiP Mode Styles */
+        body.pip-mode {
+            background-color: transparent !important; /* To see through if OS supports it, otherwise defaults to white/theme color */
+        }
+        
+        .pip-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: #fff; /* Solid background for PiP window */
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .pip-header {
+            background-color: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            -webkit-app-region: drag; /* For draggable window in some frameworks, mostly decorative here in standard PiP API */
+            flex-shrink: 0;
+        }
+
+        .pip-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: #334155;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-right: 10px;
+        }
+
+        .pip-actions {
+            -webkit-app-region: no-drag;
+            display: flex;
+            gap: 4px;
+        }
+
+        .pip-btn {
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .pip-btn:hover {
+            background-color: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .pip-content-area {
+            flex: 1;
+            padding: 12px;
+            overflow-y: auto;
+            background-color: #fdfdfd;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #475569;
+            white-space: pre-wrap; /* Preserve formatting */
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body class="h-screen w-full flex flex-col overflow-hidden text-slate-700 bg-amber-50/30">
+    <header class="bg-white/90 backdrop-blur border-b border-rose-100/80 px-4 sm:px-6 py-2.5 flex flex-wrap justify-between items-center shadow-xs z-20 shrink-0 gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-sky-200 via-indigo-200 to-pink-200 text-indigo-700 flex items-center justify-center text-base sm:text-lg shadow-xs">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm sm:text-base text-slate-800 leading-tight flex items-center gap-2">
+                    <span>Trợ Lý Thời Gian & Ghi Chú</span>
+                </h1>
+                <p class="text-[10px] sm:text-[11px] text-slate-400 font-medium flex items-center gap-1">
+                    <span>Phát triển bởi Dương Ngọc Yến Nhi</span>
+                    <span class="text-rose-400">🩺</span>
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="btn-open-daily-energy" class="bg-gradient-to-r from-amber-100 via-rose-100 to-purple-100 hover:from-amber-200 hover:to-purple-200 text-amber-900 px-3 py-1.5 rounded-xl border border-amber-200/60 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-2xs animate-pulse-subtle">
+                <i class="fa-solid fa-sparkles text-amber-500"></i>
+                <span class="hidden sm:inline">Năng Lượng Đầu Ngày</span>
+                <span class="sm:hidden">Rút Thẻ</span>
+            </button>
+
+            <div class="flex items-center bg-rose-50/60 p-1 rounded-xl border border-rose-100/60 text-xs font-medium">
+                <button id="tab-btn-app" class="tab-btn active px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-note-sticky"></i>
+                    <span class="hidden sm:inline">Ghi Chú & Nhắc Nhở</span>
+                </button>
+                <button id="tab-btn-about" class="tab-btn text-slate-600 hover:text-rose-600 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-nurse"></i>
+                    <span class="hidden sm:inline">Giới Thiệu Tác Giả</span>
+                </button>
+            </div>
+
+            <button id="btn-open-settings" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors border border-slate-200/80 shadow-2xs" title="Cài đặt Âm thanh & Nhắc nhở sinh tồn">
+                <i class="fa-solid fa-gear text-sm"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="flex-1 overflow-hidden relative">
+
+        <!-- ================= TAB 1: GHI CHÚ & NHẮC NHỜ ================= -->
+        <div id="tab-content-app" class="w-full h-full flex flex-col md:flex-row overflow-hidden">
+            
+            <aside class="w-full md:w-72 lg:w-80 bg-white/90 border-r border-rose-100/60 flex flex-col h-1/2 md:h-full shadow-xs z-10 shrink-0">
+                <div class="p-4 border-b border-rose-50 bg-rose-50/30 text-center">
+                    <div class="flex items-center justify-center mb-2">
+                        <h2 class="font-semibold text-[11px] uppercase tracking-wider text-sky-700 flex items-center gap-2">
+                            <i class="fa-solid fa-clock text-sky-400"></i> Giờ Hiện Tại
+                        </h2>
+                    </div>
+                    <div id="current-time" class="text-2xl sm:text-3xl font-extrabold text-sky-800 font-mono py-2 px-2 bg-sky-50/70 rounded-2xl border border-sky-100 shadow-2xs tracking-wider">
+                        00:00:00
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+
+                    <div class="bg-amber-50/40 p-3 rounded-2xl border border-amber-100 shadow-2xs">
+                        <h2 class="font-semibold text-slate-700 mb-3 flex items-center justify-between text-xs">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-hourglass-half text-amber-500"></i> Đếm ngược thời gian</span>
+                            <span id="vital-alert-status-badge" class="text-[9px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
+                                <i class="fa-solid fa-heart-pulse text-emerald-500"></i> Sinh tồn: Bật
+                            </span>
+                        </h2>
+                        
+                        <div id="timer-display" class="text-2xl font-bold text-center text-amber-900 mb-3 font-mono py-1.5 bg-amber-100/50 rounded-xl border border-amber-200 hidden">
+                            00:00
+                        </div>
+
+                        <div id="timer-inputs" class="flex gap-2 mb-3">
+                            <div class="flex-1">
+                                <label class="text-[11px] text-slate-500 mb-1 block">Phút</label>
+                                <input type="number" id="timer-min" min="0" max="999" value="25" class="w-full p-2 text-sm border border-amber-200/80 rounded-xl focus:ring-2 focus:ring-sky-300 outline-none text-center font-mono bg-white">
+                            </div>
+                            <div class="flex-1">
+                                <label class="text-[11px] text-slate-500 mb-1 block">Giây</label>
+                                <input type="number" id="timer-sec" min="0" max="59" value="0" class="w-full p-2 text-sm border border-amber-200/80 rounded-xl focus:ring-2 focus:ring-sky-300 outline-none text-center font-mono bg-white">
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button id="btn-start-timer" class="flex-1 bg-sky-200 hover:bg-sky-300 text-sky-800 py-2 rounded-xl transition-colors font-medium text-xs flex justify-center items-center gap-2 shadow-2xs">
+                                <i class="fa-solid fa-play"></i> Bắt đầu
+                            </button>
+                            <button id="btn-stop-timer" class="hidden flex-1 bg-rose-200 hover:bg-rose-300 text-rose-800 py-2 rounded-xl transition-colors font-medium text-xs flex justify-center items-center gap-2 shadow-2xs">
+                                <i class="fa-solid fa-stop"></i> Dừng
+                            </button>
+                            <button id="btn-reset-timer" class="w-9 bg-slate-100 hover:bg-slate-200 text-slate-600 py-2 rounded-xl transition-colors flex justify-center items-center">
+                                <i class="fa-solid fa-rotate-right text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-rose-50/40 p-3 rounded-2xl border border-rose-100 shadow-2xs">
+                        <h2 class="font-semibold text-slate-700 mb-3 flex items-center justify-between text-xs">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-bell text-rose-400"></i> Đặt Lịch Nhắc Nhở</span>
+                        </h2>
+
+                        <div class="mb-3 space-y-2">
+                            <input type="text" id="reminder-text" placeholder="Nội dung nhắc (VD: Đi làm, Bổ sung nước...)" class="w-full p-2 border border-rose-200/70 rounded-xl focus:ring-2 focus:ring-sky-300 outline-none text-xs bg-white">
+                            <input type="time" id="reminder-time" class="w-full p-2 border border-rose-200/70 rounded-xl focus:ring-2 focus:ring-sky-300 outline-none text-center font-mono text-xs cursor-pointer bg-white">
+                        </div>
+                        
+                        <button id="btn-set-reminder" class="w-full bg-rose-200 hover:bg-rose-300 text-rose-800 py-2 rounded-xl transition-colors font-medium text-xs mb-3 shadow-2xs">
+                            Tạo nhắc nhở
+                        </button>
+
+                        <div id="active-reminders-list" class="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
+                            <!-- Reminders List -->
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="flex-1 flex flex-col h-1/2 md:h-full bg-rose-50/20 relative overflow-hidden">
+                <div class="bg-white/80 px-6 py-3 border-b border-rose-100/60 flex justify-between items-center shadow-2xs shrink-0">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-book-bookmark text-sky-400"></i> Sổ Tay Ghi Chú
+                    </h2>
+                    <button id="btn-new-note" class="bg-sky-200 hover:bg-sky-300 text-sky-800 px-3.5 py-1.5 rounded-xl transition-colors font-medium text-xs flex items-center gap-2 shadow-2xs">
+                        <i class="fa-solid fa-plus"></i> Tạo ghi chú mới
+                    </button>
+                </div>
+
+                <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+                    <div class="w-full md:w-64 border-r border-rose-100/60 bg-white/50 flex flex-col shrink-0">
+                        <div class="p-2 border-b border-rose-100/40 bg-white/70">
+                            <div class="relative">
+                                <i class="fa-solid fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="search-note" placeholder="Tìm kiếm ghi chú..." class="w-full pl-8 pr-3 py-1.5 bg-rose-50/40 border border-rose-100 rounded-xl focus:ring-2 focus:ring-sky-200 outline-none text-xs">
+                            </div>
+                        </div>
+                        <div id="notes-list" class="flex-1 overflow-y-auto p-2 custom-scrollbar">
+                            <div class="text-center text-slate-400 text-xs py-10" id="empty-state">
+                                Chưa có ghi chú nào.<br>Bấm "Tạo ghi chú mới" để bắt đầu!
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="note-editor-container" class="flex-1 bg-white flex flex-col hidden relative overflow-hidden">
+                        <div class="p-2.5 border-b border-rose-100/40 flex justify-between items-center bg-rose-50/20">
+                            <input type="text" id="note-title-input" placeholder="Tiêu đề ghi chú..." class="text-base font-bold bg-transparent outline-none flex-1 mr-3 placeholder-slate-300 text-slate-800">
+                            <div class="flex gap-1.5">
+                                <button id="btn-pin-note" class="p-2 text-amber-700 bg-amber-100/60 hover:bg-amber-100 rounded-xl transition-colors text-xs" title="Ghim ra cửa sổ nổi Desktop (Picture-in-Picture)">
+                                    <i class="fa-solid fa-up-right-from-square"></i> Ghim Nổi
+                                </button>
+                                <button id="btn-delete-note" class="p-2 text-rose-600 bg-rose-100/60 hover:bg-rose-100 rounded-xl transition-colors text-xs" title="Xóa ghi chú này">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                                <button id="btn-save-note" class="bg-sky-200 text-sky-800 hover:bg-sky-300 px-3 py-1.5 rounded-xl transition-colors font-medium text-xs flex items-center gap-1.5">
+                                    <i class="fa-solid fa-check"></i> Lưu
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-purple-50/60 px-3 py-1.5 flex flex-wrap gap-1.5 border-b border-purple-100 items-center shrink-0">
+                            <span class="text-[11px] font-bold text-purple-700 flex items-center mr-1">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1 text-purple-400"></i> AI Trợ lý:
+                            </span>
+                            <button id="btn-ai-improve" class="ai-btn text-[11px] bg-white/90 border border-purple-200/80 hover:bg-purple-100/50 text-purple-800 px-2 py-1 rounded-lg transition-colors flex items-center gap-1 shadow-2xs font-medium">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Làm mượt
+                            </button>
+                            <button id="btn-ai-summarize" class="ai-btn text-[11px] bg-white/90 border border-purple-200/80 hover:bg-purple-100/50 text-purple-800 px-2 py-1 rounded-lg transition-colors flex items-center gap-1 shadow-2xs font-medium">
+                                <i class="fa-solid fa-compress"></i> Tóm tắt
+                            </button>
+                            <button id="btn-ai-todos" class="ai-btn text-[11px] bg-white/90 border border-purple-200/80 hover:bg-purple-100/50 text-purple-800 px-2 py-1 rounded-lg transition-colors flex items-center gap-1 shadow-2xs font-medium">
+                                <i class="fa-solid fa-list-check"></i> Tạo To-do
+                            </button>
+                        </div>
+
+                        <textarea id="note-content-input" placeholder="Viết nội dung ở đây... (Khi nhập mốc giờ như 10h30 hay 18:00, hệ thống sẽ tự động trích xuất lịch nhắc nhở!)" class="flex-1 p-4 resize-none outline-none text-slate-700 leading-relaxed custom-scrollbar text-xs"></textarea>
+                        <div class="bg-rose-50/20 px-4 py-1 text-[10px] text-slate-400 border-t border-rose-100/30 text-right">
+                            Lần sửa cuối: <span id="note-last-edited">Chưa lưu</span>
+                        </div>
+                    </div>
+                    
+                    <div id="no-note-selected" class="flex-1 bg-white/80 flex flex-col items-center justify-center text-slate-400 p-6">
+                        <div class="w-16 h-16 rounded-3xl bg-rose-50 flex items-center justify-center text-rose-300 mb-3 text-2xl border border-rose-100">
+                            <i class="fa-regular fa-note-sticky"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-500">Chọn một ghi chú ở danh sách bên trái hoặc tạo ghi chú mới</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- ================= TAB 2: GIỚI THIỆU TÁC GIẢ ================= -->
+        <div id="tab-content-about" class="w-full h-full overflow-y-auto p-4 md:p-8 custom-scrollbar hidden">
+            <div class="max-w-4xl mx-auto space-y-6 pb-12">
+                
+                <div class="bg-gradient-to-r from-pink-200 via-rose-200 to-sky-200 rounded-3xl p-6 md:p-8 text-slate-800 shadow-sm border border-pink-200/60 relative overflow-hidden">
+                    <div class="absolute -right-6 -bottom-8 opacity-20 text-9xl font-bold select-none text-rose-400">🩺</div>
+                    
+                    <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 relative z-10">
+                        <div class="w-24 h-24 rounded-2xl bg-white/70 backdrop-blur-md border border-white/80 flex items-center justify-center text-4xl shadow-2xs shrink-0">
+                            💉
+                        </div>
+                        <div class="text-center sm:text-left space-y-2">
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                                <span class="px-3 py-1 rounded-full bg-white/70 backdrop-blur-md text-[11px] font-semibold tracking-wider uppercase text-rose-700 border border-rose-200/50">
+                                    <i class="fa-solid fa-heart-pulse mr-1"></i> Tác Giả & Phát Triển
+                                </span>
+                                <span class="px-3 py-1 rounded-full bg-rose-300/40 backdrop-blur-md text-[11px] font-medium text-rose-900 border border-rose-300/50">
+                                    Sinh viên Điều dưỡng
+                                </span>
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-800">Dương Ngọc Yến Nhi</h2>
+                            <p class="text-rose-800 text-xs sm:text-sm font-medium flex items-center justify-center sm:justify-start gap-2">
+                                <i class="fa-solid fa-user-nurse"></i> Sinh viên Điều dưỡng
+                            </p>
+                            <p class="text-xs text-slate-700 max-w-2xl leading-relaxed pt-1 font-normal">
+                                "Sự thấu hiểu và chăm sóc bắt đầu từ những việc nhỏ nhất." Lạc vào những trang tài liệu mênh mông, những buổi bài tập nhóm dài vô tận trước màn hình laptop... bạn có từng giật mình nhận ra chiếc đồng hồ sinh học đã trôi xa? Trang web này ra đời để đồng hành cùng bạn cân bằng thời gian và chăm sóc sức khỏe bản thân.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white/90 p-6 rounded-3xl border border-rose-100 shadow-2xs space-y-3 relative overflow-hidden">
+                        <div class="w-2 h-full bg-rose-300 absolute left-0 top-0"></div>
+                        <div class="flex items-center gap-3 text-rose-700 pl-2">
+                            <div class="w-10 h-10 rounded-2xl bg-rose-50 flex items-center justify-center text-lg font-bold text-rose-500">
+                                <i class="fa-solid fa-stethoscope"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-base">Hành Trình Học Tập & Câu Chuyện</h3>
+                        </div>
+                        <p class="text-slate-600 text-xs sm:text-sm leading-relaxed pl-2">
+                            Là một sinh viên Điều dưỡng, hành trình của tôi luôn gắn liền với <strong>áp lực học tập, bài vở và những giờ làm việc căng thẳng trước màn hình</strong>. Sự tập trung giúp ta giỏi chuyên môn, nhưng nó cũng là "con dao hai lưỡi" khiến ta dễ quên mất giờ ăn, giờ uống nước hay giờ nghỉ ngơi.
+                        </p>
+                    </div>
+
+                    <div class="bg-white/90 p-6 rounded-3xl border border-sky-100 shadow-2xs space-y-3 relative overflow-hidden">
+                        <div class="w-2 h-full bg-sky-300 absolute left-0 top-0"></div>
+                        <div class="flex items-center gap-3 text-sky-700 pl-2">
+                            <div class="w-10 h-10 rounded-2xl bg-sky-50 flex items-center justify-center text-lg font-bold text-sky-500">
+                                <i class="fa-solid fa-clock-rotate-left"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-base">Sứ Mệnh Của Trợ Lý Thời Gian</h3>
+                        </div>
+                        <p class="text-slate-600 text-xs sm:text-sm leading-relaxed pl-2">
+                            Một người điều dưỡng giỏi không chỉ chăm sóc người khác mà còn phải biết tự chăm sóc chính mình. Ứng dụng này đóng vai trò như một <strong>"người đồng hành nhắc nhở"</strong> kiên nhẫn, giúp bạn chủ động ghi chú, hẹn giờ báo thức chuẩn xác và duy trì lối sống lành mạnh.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-white/90 p-6 rounded-3xl border border-purple-100 shadow-2xs space-y-4">
+                    <div class="flex items-center justify-between border-b border-purple-50 pb-3">
+                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-kit-medical text-rose-400"></i> Lời Khuyên Sức Khỏe Cho Sinh Viên
+                        </h3>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                        <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-100 space-y-2">
+                            <div class="font-bold text-amber-900 text-sm flex items-center gap-2">
+                                <span class="p-1.5 bg-amber-100/80 rounded-xl text-amber-700"><i class="fa-solid fa-utensils"></i></span> Dinh Dưỡng Bữa Ăn
+                            </div>
+                            <p class="text-amber-800/90 leading-relaxed">
+                                Đừng bỏ bữa kể cả khi tập trung ôn thi hay làm đồ án. Ăn đúng giờ bảo vệ dạ dày khỏi axit dư thừa và duy trì thể lực lâu dài.
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-100 space-y-2">
+                            <div class="font-bold text-sky-900 text-sm flex items-center gap-2">
+                                <span class="p-1.5 bg-sky-100/80 rounded-xl text-sky-700"><i class="fa-solid fa-glass-water"></i></span> Bổ Sung Nước Đều Đặn
+                            </div>
+                            <p class="text-sky-800/90 leading-relaxed">
+                                Uống nước từng ngụm nhỏ mỗi 30-45 phút giúp duy trì độ ẩm cho mắt, tăng lưu thông máu và giữ cho não bộ luôn tỉnh táo.
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-100 space-y-2">
+                            <div class="font-bold text-purple-900 text-sm flex items-center gap-2">
+                                <span class="p-1.5 bg-purple-100/80 rounded-xl text-purple-700"><i class="fa-solid fa-bed"></i></span> Phục Hồi & Giấc Ngủ
+                            </div>
+                            <p class="text-purple-800/90 leading-relaxed">
+                                Dành 15-20 phút chợp mắt nghỉ ngơi giữa giờ học giúp tái tạo năng lượng, giải tỏa căng thẳng thần kinh và tăng khả năng tập trung.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-rose-100 via-purple-100 to-sky-100 text-slate-700 p-5 rounded-2xl text-center text-xs space-y-1 shadow-2xs border border-rose-200/40">
+                    <p class="font-semibold text-rose-900">❤️ Chúc bạn luôn giữ vững sức khỏe, năng lượng tích cực và hoàn thành xuất sắc mọi mục tiêu!</p>
+                    <p class="text-[11px] text-slate-500">Thiết kế bởi Dương Ngọc Yến Nhi - Sinh viên Điều dưỡng</p>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ================= MODAL 1: CÀI ĐẶT BÁNH RĂNG (SETTINGS) ================= -->
+    <div id="settings-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden transition-opacity duration-200">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                    <i class="fa-solid fa-gear text-sky-500"></i> Cài Đặt Hệ Thống
+                </h3>
+                <button id="btn-close-settings" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 bg-sky-50/50 p-4 rounded-2xl border border-sky-100">
+                <h4 class="font-semibold text-xs text-sky-900 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-volume-high text-sky-500"></i> Custom Âm Thanh Báo Thức
+                </h4>
+                
+                <div>
+                    <label class="text-xs text-slate-600 font-medium mb-1.5 block">Chọn kiểu âm thanh:</label>
+                    <select id="setting-sound-type" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-sky-300">
+                        <option value="chime">🎵 Tiếng Chuông Nhẹ Giàng (Soft Chime)</option>
+                        <option value="zen">🧘 Tiếng Chuông Thiền Tĩnh Tâm (Zen Bowl)</option>
+                        <option value="beep">⏰ Tiếng Beep Kỹ Thuật Số (Digital Beep)</option>
+                        <option value="marimba">🪵 Tiếng Marimba Thỗ Nhưỡng (Warm Wood)</option>
+                        <option value="birds">🐦 Tiếng Chim Hót Bình Minh (Morning Birds)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs text-slate-600 font-medium">Âm lượng:</label>
+                        <span id="setting-volume-label" class="text-xs font-mono font-bold text-sky-700">70%</span>
+                    </div>
+                    <input type="range" id="setting-volume" min="0" max="100" value="70" class="w-full accent-sky-500 cursor-pointer">
+                </div>
+
+                <button id="btn-test-sound" class="w-full bg-white border border-sky-200 hover:bg-sky-100/60 text-sky-800 text-xs font-medium py-2 rounded-xl transition-colors flex justify-center items-center gap-2 shadow-2xs">
+                    <i class="fa-solid fa-play text-sky-500"></i> Nghe thử âm thanh
+                </button>
+            </div>
+
+            <div class="space-y-3 bg-emerald-50/50 p-4 rounded-2xl border border-emerald-100">
+                <div class="flex items-center justify-between">
+                    <h4 class="font-semibold text-xs text-emerald-900 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-heart-pulse text-emerald-500"></i> Nhắc Nhở Sinh Tồn (Vital Alerts)
+                    </h4>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="setting-vital-toggle" class="sr-only peer" checked>
+                        <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                </div>
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                    Tự động hiển thị các pop-up nhắc nhở bạn uống nước, nghỉ mắt và thư giãn cơ thể theo định kỳ.
+                </p>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div>
+                        <label class="text-[11px] text-slate-600 font-medium mb-1 block">Tần suất nhắc:</label>
+                        <select id="setting-vital-interval" class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-emerald-300">
+                            <option value="20">Mỗi 20 phút</option>
+                            <option value="30">Mỗi 30 phút</option>
+                            <option value="45" selected>Mỗi 45 phút</option>
+                            <option value="60">Mỗi 60 phút</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-slate-600 font-medium mb-1 block">Thử nghiệm pop-up:</label>
+                        <button id="btn-trigger-test-vital" class="w-full bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-medium py-2 rounded-xl transition-colors">
+                            Hiện thử ngay
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button id="btn-save-settings" class="bg-sky-500 hover:bg-sky-600 text-white font-medium text-xs px-5 py-2.5 rounded-xl transition-colors shadow-2xs">
+                    Lưu Cài Đặt
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================= MODAL 2: GÓC NĂNG LƯỢNG ĐẦU NGÀY ================= -->
+    <div id="daily-energy-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden transition-opacity duration-300">
+        <div class="bg-gradient-to-b from-amber-50 via-rose-50 to-purple-50 rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-white/80 space-y-4 text-center relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <button id="btn-close-daily-energy" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-white/80 hover:bg-white text-slate-500 flex items-center justify-center transition-colors shadow-2xs z-20">
+                <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+
+            <div class="space-y-1 pt-1">
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-200/60 text-amber-800 text-[10px] font-bold uppercase tracking-wider border border-amber-300/50">
+                    ✨ Thông Điệp Buổi Sáng
+                </span>
+                <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 pt-1">Góc Năng Lượng</h3>
+                <p class="text-[11px] text-slate-500">Chạm vào lá bài để nhận thông điệp</p>
+            </div>
+
+            <div class="py-1 flex justify-center items-center">
+                <div id="card-flipper" class="card-perspective w-44 h-64 cursor-pointer group">
+                    <div id="card-inner" class="card-inner w-full h-full relative rounded-2xl shadow-xl transition-transform duration-700">
+                        
+                        <div class="card-front absolute inset-0 w-full h-full bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900 rounded-2xl border-2 border-amber-300/80 p-3 flex flex-col items-center justify-between text-amber-200">
+                            <div class="w-full text-right text-[10px] opacity-60">❖ ❖ ❖</div>
+                            <div class="text-center space-y-2">
+                                <div class="w-12 h-12 rounded-full bg-amber-300/10 border border-amber-300/40 flex items-center justify-center mx-auto text-xl text-amber-300 group-hover:scale-110 transition-transform">
+                                    <i class="fa-solid fa-sun"></i>
+                                </div>
+                                <div class="font-mono text-[10px] tracking-widest text-amber-200 uppercase">Chạm Để Mở</div>
+                            </div>
+                            <div class="w-full text-left text-[10px] opacity-60">❖ ❖ ❖</div>
+                        </div>
+
+                        <div class="card-back absolute inset-0 w-full h-full bg-white rounded-2xl border-2 border-amber-300 p-4 flex flex-col items-center justify-between shadow-lg text-slate-800">
+                            <div class="flex justify-between w-full items-center text-[10px] text-amber-600 font-bold uppercase tracking-wider">
+                                <span id="card-element">🌱 Năng Lượng</span>
+                                <span id="card-number">#01</span>
+                            </div>
+
+                            <div class="space-y-1.5 text-center my-auto">
+                                <div id="card-icon" class="text-4xl my-1">🌟</div>
+                                <h4 id="card-title" class="font-extrabold text-base text-slate-800">Lá Bài Ngôi Sao</h4>
+                                <p id="card-subtitle" class="text-[10px] font-medium text-amber-700 bg-amber-50 py-0.5 px-2 rounded-full border border-amber-100 inline-block">Hy Vọng</p>
+                            </div>
+
+                            <div class="text-[9px] text-slate-400 font-mono">Yến Nhi 🩺</div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div id="card-details-box" class="space-y-2.5 text-left bg-white/80 backdrop-blur-md p-3 rounded-xl border border-rose-100 hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <div class="space-y-1">
+                    <h5 class="text-[10px] font-bold uppercase tracking-wider text-purple-800 flex items-center gap-1">
+                        <i class="fa-solid fa-quote-left text-purple-400"></i> Thông điệp:
+                    </h5>
+                    <p id="card-message" class="text-xs text-slate-700 leading-relaxed font-medium italic">
+                        "Mọi nỗ lực nhỏ mỗi ngày đều đang âm thầm tích lũy thành thành công lớn."
+                    </p>
+                </div>
+
+                <div class="pt-1.5 border-t border-slate-100 space-y-1">
+                    <h5 class="text-[10px] font-bold uppercase tracking-wider text-rose-700 flex items-center gap-1">
+                        <i class="fa-solid fa-heart-pulse text-rose-400"></i> Lời khuyên:
+                    </h5>
+                    <p id="card-health-tip" class="text-[11px] text-slate-600 leading-relaxed">
+                        Hôm nay nhớ uống đủ 2 lít nước nhé!
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+                <button id="btn-draw-again" class="flex-1 bg-white border border-amber-200 hover:bg-amber-100/60 text-amber-900 font-medium text-[11px] py-2 rounded-xl transition-colors flex justify-center items-center gap-1.5 shadow-2xs">
+                    <i class="fa-solid fa-rotate-right text-amber-500"></i> Rút lại
+                </button>
+                <button id="btn-close-energy-done" class="flex-1 bg-gradient-to-r from-amber-400 via-rose-400 to-purple-400 hover:opacity-90 text-white font-bold text-[11px] py-2 rounded-xl transition-opacity shadow-2xs">
+                    Bắt đầu! 🔥
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================= MODAL 3: POP-UP NHẮC NHỜ SINH TỒN (VITAL ALERT) ================= -->
+    <div id="vital-alert-modal" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 sm:max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-emerald-100 hidden transition-all duration-300 transform translate-y-4 opacity-0">
+        <div class="flex items-start gap-4">
+            <div id="vital-alert-icon" class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl shrink-0">
+                🥛
+            </div>
+            <div class="flex-1 space-y-1">
+                <div class="flex justify-between items-center">
+                    <span id="vital-alert-tag" class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/60">
+                        Nhắc nhở sinh tồn
+                    </span>
+                    <button id="btn-close-vital-modal" class="text-slate-400 hover:text-slate-600 text-xs">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <h4 id="vital-alert-title" class="font-bold text-slate-800 text-sm">Đã 45 phút rồi!</h4>
+                <p id="vital-alert-msg" class="text-xs text-slate-600 leading-relaxed">
+                    Hãy uống một ngụm nước ấm và rời mắt khỏi màn hình trong 20 giây nhé.
+                </p>
+                <div class="pt-2 flex gap-2">
+                    <button id="btn-vital-ack" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold py-1.5 rounded-xl transition-colors shadow-2xs">
+                        Đã thực hiện! ✨
+                    </button>
+                    <button id="btn-vital-snooze" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium px-3 py-1.5 rounded-xl transition-colors">
+                        Snooze 10m
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden PiP Video Element -->
+    <video id="pip-video" muted playsinline style="position: fixed; top: -1000px; left: -1000px; width: 10px; height: 10px; opacity: 0; pointer-events: none; z-index: -1;"></video>
+    <canvas id="pip-canvas" width="400" height="300" style="position: fixed; top: -1000px; left: -1000px; opacity: 0; pointer-events: none; z-index: -1;"></canvas>
+
+    <script type="module">
+        // --- State Management ---
+        let notes = JSON.parse(localStorage.getItem('local_notes')) || [];
+        let currentNoteId = null;
+        let reminders = JSON.parse(localStorage.getItem('reminders')) || [];
+        
+        let timerInterval;
+        let timerRemaining = 0;
+        let isTimerRunning = false;
+
+        // Custom Settings State
+        let settings = JSON.parse(localStorage.getItem('user_settings')) || {
+            soundType: 'chime',
+            volume: 70,
+            vitalEnabled: true,
+            vitalIntervalMinutes: 45
+        };
+
+        // Vital Alert Interval Timer
+        let vitalTimerInterval = null;
+        let lastVitalTime = Date.now();
+
+        // PiP variables
+        let isPipActive = false;
+        let pipAnimationFrameId = null;
+
+        // --- DOM Elements ---
+        const els = {
+            // Tab Switchers
+            tabBtnApp: document.getElementById('tab-btn-app'),
+            tabBtnAbout: document.getElementById('tab-btn-about'),
+            tabContentApp: document.getElementById('tab-content-app'),
+            tabContentAbout: document.getElementById('tab-content-about'),
+
+            // Time & Timer
+            currentTime: document.getElementById('current-time'),
+            timerMin: document.getElementById('timer-min'),
+            timerSec: document.getElementById('timer-sec'),
+            timerInputs: document.getElementById('timer-inputs'),
+            timerDisplay: document.getElementById('timer-display'),
+            btnStartTimer: document.getElementById('btn-start-timer'),
+            btnStopTimer: document.getElementById('btn-stop-timer'),
+            btnResetTimer: document.getElementById('btn-reset-timer'),
+
+            // Reminders
+            reminderText: document.getElementById('reminder-text'),
+            reminderTime: document.getElementById('reminder-time'),
+            btnSetReminder: document.getElementById('btn-set-reminder'),
+            activeRemindersList: document.getElementById('active-reminders-list'),
+
+            // Notes Editor
+            notesList: document.getElementById('notes-list'),
+            searchNote: document.getElementById('search-note'),
+            emptyState: document.getElementById('empty-state'),
+            editorContainer: document.getElementById('note-editor-container'),
+            noNoteSelected: document.getElementById('no-note-selected'),
+            titleInput: document.getElementById('note-title-input'),
+            contentInput: document.getElementById('note-content-input'),
+            lastEdited: document.getElementById('note-last-edited'),
+            btnNewNote: document.getElementById('btn-new-note'),
+            btnSaveNote: document.getElementById('btn-save-note'),
+            btnDeleteNote: document.getElementById('btn-delete-note'),
+            btnPinNote: document.getElementById('btn-pin-note'),
+
+            // AI Buttons
+            btnAiImprove: document.getElementById('btn-ai-improve'),
+            btnAiSummarize: document.getElementById('btn-ai-summarize'),
+            btnAiTodos: document.getElementById('btn-ai-todos'),
+
+            // Settings Modal Elements
+            btnOpenSettings: document.getElementById('btn-open-settings'),
+            btnCloseSettings: document.getElementById('btn-close-settings'),
+            settingsModal: document.getElementById('settings-modal'),
+            settingSoundType: document.getElementById('setting-sound-type'),
+            settingVolume: document.getElementById('setting-volume'),
+            settingVolumeLabel: document.getElementById('setting-volume-label'),
+            settingVitalToggle: document.getElementById('setting-vital-toggle'),
+            settingVitalInterval: document.getElementById('setting-vital-interval'),
+            btnTestSound: document.getElementById('btn-test-sound'),
+            btnTriggerTestVital: document.getElementById('btn-trigger-test-vital'),
+            btnSaveSettings: document.getElementById('btn-save-settings'),
+            vitalBadge: document.getElementById('vital-alert-status-badge'),
+
+            // Daily Energy Card Elements
+            btnOpenDailyEnergy: document.getElementById('btn-open-daily-energy'),
+            btnCloseDailyEnergy: document.getElementById('btn-close-daily-energy'),
+            dailyEnergyModal: document.getElementById('daily-energy-modal'),
+            cardFlipper: document.getElementById('card-flipper'),
+            cardInner: document.getElementById('card-inner'),
+            cardElement: document.getElementById('card-element'),
+            cardNumber: document.getElementById('card-number'),
+            cardIcon: document.getElementById('card-icon'),
+            cardTitle: document.getElementById('card-title'),
+            cardSubtitle: document.getElementById('card-subtitle'),
+            cardDetailsBox: document.getElementById('card-details-box'),
+            cardMessage: document.getElementById('card-message'),
+            cardHealthTip: document.getElementById('card-health-tip'),
+            btnDrawAgain: document.getElementById('btn-draw-again'),
+            btnCloseEnergyDone: document.getElementById('btn-close-energy-done'),
+
+            // Vital Alert Popup Modal
+            vitalAlertModal: document.getElementById('vital-alert-modal'),
+            vitalAlertIcon: document.getElementById('vital-alert-icon'),
+            vitalAlertTitle: document.getElementById('vital-alert-title'),
+            vitalAlertMsg: document.getElementById('vital-alert-msg'),
+            vitalAlertTag: document.getElementById('vital-alert-tag'),
+            btnCloseVitalModal: document.getElementById('btn-close-vital-modal'),
+            btnVitalAck: document.getElementById('btn-vital-ack'),
+            btnVitalSnooze: document.getElementById('btn-vital-snooze'),
+
+            // PiP Elements
+            pipVideo: document.getElementById('pip-video'),
+            pipCanvas: document.getElementById('pip-canvas')
+        };
+
+        let audioCtx = null;
+
+        function playCustomSound(type = settings.soundType, volPercent = settings.volume) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+                const masterGain = audioCtx.createGain();
+                const volume = Math.max(0, Math.min(1, volPercent / 100));
+                masterGain.gain.setValueAtTime(volume, now);
+                masterGain.connect(audioCtx.destination);
+
+                if (type === 'chime') {
+                    // Soft triple chime (E5, B5, E6)
+                    const freqs = [659.25, 987.77, 1318.51];
+                    freqs.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.15);
+
+                        gain.gain.setValueAtTime(0, now + idx * 0.15);
+                        gain.gain.linearRampToValueAtTime(0.3, now + idx * 0.15 + 0.05);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.15 + 1.2);
+
+                        osc.connect(gain);
+                        gain.connect(masterGain);
+                        osc.start(now + idx * 0.15);
+                        osc.stop(now + idx * 0.15 + 1.3);
+                    });
+                } else if (type === 'zen') {
+                    // Deep Zen Tibetan Singing Bowl (150Hz with overtones)
+                    const osc = audioCtx.createOscillator();
+                    const osc2 = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc2.type = 'sine';
+                    osc2.frequency.setValueAtTime(322, now); // Slightly detuned harmonic
+
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.4, now + 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
+
+                    osc.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(masterGain);
+
+                    osc.start(now);
+                    osc2.start(now);
+                    osc.stop(now + 2.6);
+                    osc2.stop(now + 2.6);
+                } else if (type === 'beep') {
+                    // Modern triple digital beep
+                    for (let i = 0; i < 3; i++) {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(880, now + i * 0.2);
+
+                        gain.gain.setValueAtTime(0.15, now + i * 0.2);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.2 + 0.1);
+
+                        osc.connect(gain);
+                        gain.connect(masterGain);
+                        osc.start(now + i * 0.2);
+                        osc.stop(now + i * 0.2 + 0.12);
+                    }
+                } else if (type === 'marimba') {
+                    // Warm marimba arpeggio
+                    const notes = [261.63, 329.63, 392.00, 523.25]; // C4, E4, G4, C5
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+
+                        gain.gain.setValueAtTime(0.4, now + idx * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.4);
+
+                        osc.connect(gain);
+                        gain.connect(masterGain);
+                        osc.start(now + idx * 0.1);
+                        osc.stop(now + idx * 0.1 + 0.45);
+                    });
+                } else if (type === 'birds') {
+                    // Morning bird chirp sound
+                    const birdChirp = (delay, baseFreq) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(baseFreq, now + delay);
+                        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + delay + 0.08);
+
+                        gain.gain.setValueAtTime(0, now + delay);
+                        gain.gain.linearRampToValueAtTime(0.2, now + delay + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.12);
+
+                        osc.connect(gain);
+                        gain.connect(masterGain);
+                        osc.start(now + delay);
+                        osc.stop(now + delay + 0.15);
+                    };
+                    
+                    birdChirp(0, 2000);
+                    birdChirp(0.1, 2400);
+                    birdChirp(0.3, 2200);
+                    birdChirp(0.4, 2800);
+                    birdChirp(0.7, 2000);
+                    birdChirp(0.8, 2600);
+                }
+            } catch (e) {
+                console.error("Lỗi phát âm thanh:", e);
+                // Fallback: beep bằng alert (không khuyên dùng nhưng an toàn)
+            }
+        }
+
+        // Function to create and update a Document Picture-in-Picture window if supported
+        async function openDocumentPiP(noteTitle, noteContent) {
+            if (!('documentPictureInPicture' in window)) {
+                // Fallback to Canvas-based video PiP if Document PiP API is not supported (most browsers currently)
+                openCanvasPiP(noteTitle, noteContent);
+                return;
+            }
+
+            try {
+                // 1. Open a Document Picture-in-Picture window.
+                const pipWindow = await window.documentPictureInPicture.requestWindow({
+                    width: 350,
+                    height: 400
+                });
+
+                // 2. Copy styles from the main document to the PiP window to ensure basic rendering.
+                const styles = [...document.styleSheets];
+                styles.forEach((styleSheet) => {
+                    try {
+                        const cssRules = [...styleSheet.cssRules].map((rule) => rule.cssText).join('');
+                        const style = document.createElement('style');
+                        style.textContent = cssRules;
+                        pipWindow.document.head.appendChild(style);
+                    } catch (e) {
+                        const link = document.createElement('link');
+                        link.rel = 'stylesheet';
+                        link.type = styleSheet.type;
+                        link.media = styleSheet.media;
+                        link.href = styleSheet.href;
+                        pipWindow.document.head.appendChild(link);
+                    }
+                });
+                
+                // Also add FontAwesome link
+                const faLink = document.createElement('link');
+                faLink.rel = 'stylesheet';
+                faLink.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css';
+                pipWindow.document.head.appendChild(faLink);
+
+                // Add Tailwind script (might not work perfectly due to cross-origin, but inline styles will compensate)
+                const twScript = document.createElement('script');
+                twScript.src = "https://cdn.tailwindcss.com";
+                pipWindow.document.head.appendChild(twScript);
+
+                // 3. Build the UI for the PiP window.
+                const container = pipWindow.document.createElement('div');
+                container.className = 'pip-container';
+
+                // Header
+                const header = pipWindow.document.createElement('div');
+                header.className = 'pip-header';
+                
+                const titleSpan = pipWindow.document.createElement('span');
+                titleSpan.className = 'pip-title';
+                titleSpan.innerHTML = `<i class="fa-solid fa-note-sticky text-sky-500 mr-2"></i>${noteTitle || 'Ghi chú không tên'}`;
+                
+                header.appendChild(titleSpan);
+
+                // Content Area
+                const contentArea = pipWindow.document.createElement('div');
+                contentArea.className = 'pip-content-area custom-scrollbar';
+                contentArea.textContent = noteContent || 'Chưa có nội dung.';
+                
+                // Auto update content if main window changes
+                const updateInterval = setInterval(() => {
+                    if (currentNoteId) {
+                        const currentNote = notes.find(n => n.id === currentNoteId);
+                        if (currentNote) {
+                            titleSpan.innerHTML = `<i class="fa-solid fa-note-sticky text-sky-500 mr-2"></i>${currentNote.title || 'Ghi chú không tên'}`;
+                            contentArea.textContent = currentNote.content || 'Chưa có nội dung.';
+                        }
+                    }
+                }, 1000);
+
+                pipWindow.addEventListener("pagehide", (event) => {
+                    clearInterval(updateInterval);
+                });
+
+                container.appendChild(header);
+                container.appendChild(contentArea);
+                pipWindow.document.body.appendChild(container);
+                pipWindow.document.body.classList.add('pip-mode');
+
+            } catch (error) {
+                console.error("Document Picture-in-Picture failed. Trying canvas fallback.", error);
+                openCanvasPiP(noteTitle, noteContent);
+            }
+        }
+
+        // Canvas PiP Fallback (Works by rendering text to a canvas, then streaming it to a video element in standard video PiP)
+        async function openCanvasPiP(noteTitle, noteContent) {
+            const video = els.pipVideo;
+            const canvas = els.pipCanvas;
+            const ctx = canvas.getContext('2d');
+            
+            // Clean up old state
+            if (isPipActive && document.pictureInPictureElement) {
+                await document.exitPictureInPicture();
+            }
+            if (pipAnimationFrameId) {
+                cancelAnimationFrame(pipAnimationFrameId);
+            }
+
+            // Text wrapping utility
+            function wrapText(context, text, x, y, maxWidth, lineHeight) {
+                const lines = text.split('\n');
+                let currentY = y;
+                for (let i = 0; i < lines.length; i++) {
+                    const words = lines[i].split(' ');
+                    let line = '';
+                    for (let n = 0; n < words.length; n++) {
+                        const testLine = line + words[n] + ' ';
+                        const metrics = context.measureText(testLine);
+                        const testWidth = metrics.width;
+                        if (testWidth > maxWidth && n > 0) {
+                            context.fillText(line, x, currentY);
+                            line = words[n] + ' ';
+                            currentY += lineHeight;
+                        }
+                        else {
+                            line = testLine;
+                        }
+                    }
+                    context.fillText(line, x, currentY);
+                    currentY += lineHeight;
+                }
+            }
+
+            function drawPiPFrame() {
+                // Get current note state in case it changed
+                let currentTitle = noteTitle;
+                let currentText = noteContent;
+                if (currentNoteId) {
+                    const n = notes.find(n => n.id === currentNoteId);
+                    if (n) {
+                        currentTitle = n.title;
+                        currentText = n.content;
+                    }
+                }
+
+                ctx.fillStyle = '#fdfdfd'; // Background
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Draw Header background
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(0, 0, canvas.width, 36);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.moveTo(0, 36);
+                ctx.lineTo(canvas.width, 36);
+                ctx.stroke();
+
+                // Draw Title
+                ctx.fillStyle = '#334155';
+                ctx.font = 'bold 14px Arial, sans-serif';
+                ctx.fillText(`📌 ${currentTitle || 'Ghi chú'}`, 12, 24);
+
+                // Draw Content
+                ctx.fillStyle = '#475569';
+                ctx.font = '13px Arial, sans-serif';
+                wrapText(ctx, currentText || 'Nội dung trống...', 12, 56, canvas.width - 24, 20);
+
+                if (isPipActive) {
+                    pipAnimationFrameId = requestAnimationFrame(drawPiPFrame);
+                }
+            }
+
+            // Start drawing
+            isPipActive = true;
+            drawPiPFrame();
+
+            try {
+                const stream = canvas.captureStream(30); // 30 fps
+                video.srcObject = stream;
+                video.muted = true; // Required for autoplay/pip sometimes
+                
+                // Ensure video starts playing before requesting PiP
+                await video.play();
+                await video.requestPictureInPicture();
+                
+                video.addEventListener('leavepictureinpicture', () => {
+                    isPipActive = false;
+                    cancelAnimationFrame(pipAnimationFrameId);
+                }, { once: true });
+
+            } catch (error) {
+                console.error("Canvas PiP also failed:", error);
+                // Custom alert fallback
+                showToast("Lỗi", "Trình duyệt không hỗ trợ hoặc bị chặn quyền mở cửa sổ nổi (Picture-in-Picture).", 'error');
+            }
+        }
+
+        // Handle Pin Note Button Click
+        els.btnPinNote.addEventListener('click', () => {
+            if (!currentNoteId) return;
+            const title = els.titleInput.value;
+            const content = els.contentInput.value;
+            
+            // Auto save before pinning just in case
+            saveNote();
+            
+            openDocumentPiP(title, content);
+        });
+
+
+        function switchTab(tabId) {
+            els.tabBtnApp.classList.remove('active', 'active-rose');
+            els.tabBtnAbout.classList.remove('active', 'active-rose');
+            els.tabBtnApp.classList.add('text-slate-600');
+            els.tabBtnAbout.classList.add('text-slate-600');
+            
+            els.tabContentApp.classList.add('hidden');
+            els.tabContentAbout.classList.add('hidden');
+
+            if (tabId === 'app') {
+                els.tabBtnApp.classList.add('active');
+                els.tabBtnApp.classList.remove('text-slate-600');
+                els.tabContentApp.classList.remove('hidden');
+            } else if (tabId === 'about') {
+                els.tabBtnAbout.classList.add('active-rose');
+                els.tabBtnAbout.classList.remove('text-slate-600');
+                els.tabContentAbout.classList.remove('hidden');
+            }
+        }
+
+        els.tabBtnApp.addEventListener('click', () => switchTab('app'));
+        els.tabBtnAbout.addEventListener('click', () => switchTab('about'));
+
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('vi-VN', { hour12: false });
+            els.currentTime.textContent = timeString;
+            checkReminders(now);
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timerRemaining / 60);
+            const seconds = timerRemaining % 60;
+            els.timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        function playAlarm() {
+            playCustomSound(settings.soundType, settings.volume);
+            
+            // Simple visual alarm notification
+            const alarmDiv = document.createElement('div');
+            alarmDiv.className = 'fixed inset-0 bg-rose-500/20 backdrop-blur-sm z-50 flex items-center justify-center pointer-events-none animate-pulse';
+            alarmDiv.innerHTML = `
+                <div class="bg-white rounded-3xl p-8 shadow-2xl text-center transform scale-110 border-4 border-rose-200">
+                    <div class="text-6xl mb-4 animate-bounce">⏰</div>
+                    <h2 class="text-2xl font-bold text-rose-600 mb-2">HẾT GIỜ!</h2>
+                </div>
+            `;
+            document.body.appendChild(alarmDiv);
+            
+            setTimeout(() => {
+                document.body.removeChild(alarmDiv);
+            }, 3000);
+        }
+
+        els.btnStartTimer.addEventListener('click', () => {
+            if (isTimerRunning) return;
+            
+            if (timerRemaining === 0) {
+                const min = parseInt(els.timerMin.value) || 0;
+                const sec = parseInt(els.timerSec.value) || 0;
+                timerRemaining = min * 60 + sec;
+                
+                if (timerRemaining <= 0) return;
+            }
+
+            isTimerRunning = true;
+            els.timerInputs.classList.add('hidden');
+            els.timerDisplay.classList.remove('hidden');
+            els.btnStartTimer.classList.add('hidden');
+            els.btnStopTimer.classList.remove('hidden');
+            
+            updateTimerDisplay();
+
+            timerInterval = setInterval(() => {
+                timerRemaining--;
+                updateTimerDisplay();
+
+                if (timerRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    isTimerRunning = false;
+                    els.timerInputs.classList.remove('hidden');
+                    els.timerDisplay.classList.add('hidden');
+                    els.btnStartTimer.classList.remove('hidden');
+                    els.btnStopTimer.classList.add('hidden');
+                    playAlarm();
+                }
+            }, 1000);
+        });
+
+        els.btnStopTimer.addEventListener('click', () => {
+            if (!isTimerRunning) return;
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            els.btnStartTimer.classList.remove('hidden');
+            els.btnStopTimer.classList.add('hidden');
+        });
+
+        els.btnResetTimer.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerRemaining = 0;
+            els.timerInputs.classList.remove('hidden');
+            els.timerDisplay.classList.add('hidden');
+            els.btnStartTimer.classList.remove('hidden');
+            els.btnStopTimer.classList.add('hidden');
+        });
+
+
+        function renderReminders() {
+            els.activeRemindersList.innerHTML = '';
+            // Sort reminders by time
+            reminders.sort((a, b) => a.time.localeCompare(b.time));
+            
+            if (reminders.length === 0) {
+                els.activeRemindersList.innerHTML = '<p class="text-xs text-center text-slate-400 py-2">Chưa có lịch nhắc nhở</p>';
+                return;
+            }
+
+            reminders.forEach(reminder => {
+                const item = document.createElement('div');
+                item.className = 'flex justify-between items-center p-2.5 bg-white border border-rose-100 rounded-xl shadow-2xs group hover:bg-rose-50 transition-colors';
+                
+                // Check if past
+                const now = new Date();
+                const currentStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                const isPast = currentStr > reminder.time && !reminder.completed;
+                
+                item.innerHTML = `
+                    <div class="flex items-center gap-2.5 overflow-hidden">
+                        <div class="w-8 h-8 rounded-lg ${reminder.completed ? 'bg-emerald-100 text-emerald-600' : isPast ? 'bg-amber-100 text-amber-600' : 'bg-rose-100 text-rose-500'} flex items-center justify-center font-mono text-xs font-bold shrink-0">
+                            ${reminder.time}
+                        </div>
+                        <div class="flex flex-col overflow-hidden">
+                            <span class="text-xs font-medium text-slate-700 truncate ${reminder.completed ? 'line-through opacity-60' : ''}" title="${reminder.text}">${reminder.text}</span>
+                            ${isPast && !reminder.completed ? '<span class="text-[9px] text-amber-500 font-bold uppercase">Quá hạn</span>' : ''}
+                            ${reminder.noteId ? '<span class="text-[9px] text-sky-500 font-medium flex items-center gap-1"><i class="fa-solid fa-link text-[8px]"></i> Từ ghi chú</span>' : ''}
+                        </div>
+                    </div>
+                    <button class="btn-delete-reminder text-slate-300 hover:text-rose-500 p-1 rounded transition-colors opacity-0 group-hover:opacity-100 shrink-0" data-id="${reminder.id}">
+                        <i class="fa-solid fa-trash text-[10px]"></i>
+                    </button>
+                `;
+                els.activeRemindersList.appendChild(item);
+            });
+
+            // Add delete listeners
+            document.querySelectorAll('.btn-delete-reminder').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.currentTarget.getAttribute('data-id');
+                    reminders = reminders.filter(r => r.id !== id);
+                    saveReminders();
+                    renderReminders();
+                });
+            });
+        }
+
+        function saveReminders() {
+            localStorage.setItem('reminders', JSON.stringify(reminders));
+        }
+
+        els.btnSetReminder.addEventListener('click', () => {
+            const text = els.reminderText.value.trim();
+            const time = els.reminderTime.value;
+            
+            if (!text || !time) return showToast('Lỗi', 'Vui lòng nhập đủ nội dung và giờ.', 'error');
+            
+            reminders.push({
+                id: Date.now().toString(),
+                text,
+                time,
+                completed: false,
+                notified: false
+            });
+            
+            saveReminders();
+            renderReminders();
+            
+            els.reminderText.value = '';
+            els.reminderTime.value = '';
+            showToast('Thành công', 'Đã thêm nhắc nhở mới.', 'success');
+        });
+
+        function checkReminders(nowDate) {
+            const currentHour = String(nowDate.getHours()).padStart(2, '0');
+            const currentMinute = String(nowDate.getMinutes()).padStart(2, '0');
+            const currentStr = `${currentHour}:${currentMinute}`;
+
+            let needsRender = false;
+
+            reminders.forEach(reminder => {
+                if (reminder.time === currentStr && !reminder.notified && !reminder.completed) {
+                    reminder.notified = true;
+                    reminder.completed = true;
+                    needsRender = true;
+                    
+                    playCustomSound(settings.soundType, settings.volume);
+                    
+                    // Show notification
+                    const notif = document.createElement('div');
+                    notif.className = 'fixed top-4 left-4 right-4 sm:left-auto sm:right-4 bg-white border-l-4 border-rose-400 shadow-xl rounded-lg p-4 sm:max-w-sm z-[100] animate-in slide-in-from-right duration-300';
+                    notif.innerHTML = `
+                        <div class="flex items-start gap-3 relative">
+                            <div class="text-rose-400 text-xl shrink-0"><i class="fa-solid fa-bell"></i></div>
+                            <div class="pr-6">
+                                <h4 class="font-bold text-slate-800 text-sm">Đến giờ: ${reminder.time}</h4>
+                                <p class="text-slate-600 text-xs mt-1">${reminder.text}</p>
+                            </div>
+                            <button class="absolute top-0 right-0 text-slate-400 hover:text-slate-600 text-xs p-1" onclick="this.closest('.fixed').remove()">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    `;
+                    document.body.appendChild(notif);
+                    
+                    setTimeout(() => {
+                        if (document.body.contains(notif)) {
+                            notif.classList.add('fade-out');
+                            setTimeout(() => {
+                                if (document.body.contains(notif)) document.body.removeChild(notif);
+                            }, 300);
+                        }
+                    }, 8000);
+                }
+            });
+
+            if (needsRender) {
+                saveReminders();
+                renderReminders();
+            }
+        }
+        
+        // Initial render
+        renderReminders();
+
+
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + 
+                   date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute:'2-digit' });
+        }
+
+        function getPreviewContent(content) {
+            const stripped = content.replace(/(<([^>]+)>)/gi, "");
+            return stripped.length > 40 ? stripped.substring(0, 40) + '...' : stripped || 'Chưa có nội dung...';
+        }
+
+        function renderNotesList(filterText = '') {
+            els.notesList.innerHTML = '';
+            const filteredNotes = notes.filter(n => 
+                n.title.toLowerCase().includes(filterText.toLowerCase()) || 
+                n.content.toLowerCase().includes(filterText.toLowerCase())
+            ).sort((a, b) => b.updatedAt - a.updatedAt);
+
+            if (filteredNotes.length === 0) {
+                els.emptyState.classList.remove('hidden');
+                if (filterText) els.emptyState.innerHTML = 'Không tìm thấy kết quả.';
+                else els.emptyState.innerHTML = 'Chưa có ghi chú nào.<br>Bấm "Tạo ghi chú mới" để bắt đầu!';
+                els.notesList.appendChild(els.emptyState);
+                return;
+            }
+
+            els.emptyState.classList.add('hidden');
+
+            filteredNotes.forEach(note => {
+                const item = document.createElement('div');
+                item.className = `p-3 mb-2 rounded-xl border transition-all cursor-pointer ${note.id === currentNoteId ? 'bg-sky-50 border-sky-200 shadow-sm' : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200'}`;
+                item.innerHTML = `
+                    <h3 class="font-bold text-xs text-slate-800 truncate mb-1">${note.title || 'Không có tiêu đề'}</h3>
+                    <p class="text-[11px] text-slate-500 truncate mb-2">${getPreviewContent(note.content)}</p>
+                    <div class="text-[10px] text-slate-400">${formatDate(note.updatedAt)}</div>
+                `;
+                item.addEventListener('click', () => loadNote(note.id));
+                els.notesList.appendChild(item);
+            });
+        }
+
+        function saveNote() {
+            if (!currentNoteId) return;
+            
+            const title = els.titleInput.value.trim();
+            const content = els.contentInput.value;
+            
+            const noteIndex = notes.findIndex(n => n.id === currentNoteId);
+            if (noteIndex !== -1) {
+                notes[noteIndex].title = title;
+                notes[noteIndex].content = content;
+                notes[noteIndex].updatedAt = Date.now();
+            } else {
+                notes.push({
+                    id: currentNoteId,
+                    title,
+                    content,
+                    createdAt: Date.now(),
+                    updatedAt: Date.now()
+                });
+            }
+            
+            localStorage.setItem('local_notes', JSON.stringify(notes));
+            renderNotesList(els.searchNote.value);
+            els.lastEdited.textContent = formatDate(Date.now());
+            
+            extractTimeReminders(currentNoteId, content);
+        }
+
+        function loadNote(id) {
+            currentNoteId = id;
+            const note = notes.find(n => n.id === id);
+            
+            if (note) {
+                els.titleInput.value = note.title;
+                els.contentInput.value = note.content;
+                els.lastEdited.textContent = formatDate(note.updatedAt);
+                
+                els.noNoteSelected.classList.add('hidden');
+                els.editorContainer.classList.remove('hidden');
+            }
+            renderNotesList(els.searchNote.value);
+        }
+
+        function createNewNote() {
+            currentNoteId = Date.now().toString();
+            els.titleInput.value = '';
+            els.contentInput.value = '';
+            els.lastEdited.textContent = 'Chưa lưu';
+            
+            els.noNoteSelected.classList.add('hidden');
+            els.editorContainer.classList.remove('hidden');
+            
+            els.titleInput.focus();
+            
+            // Add to state immediately
+            notes.push({
+                id: currentNoteId,
+                title: '',
+                content: '',
+                createdAt: Date.now(),
+                updatedAt: Date.now()
+            });
+            renderNotesList();
+        }
+
+        function deleteCurrentNote() {
+            if (!currentNoteId) return;
+            if (confirm('Bạn có chắc muốn xóa ghi chú này?')) {
+                // Xóa tất cả các nhắc nhở tự động liên kết với ghi chú này
+                reminders = reminders.filter(r => r.noteId !== currentNoteId);
+                saveReminders();
+                renderReminders();
+
+                notes = notes.filter(n => n.id !== currentNoteId);
+                localStorage.setItem('local_notes', JSON.stringify(notes));
+                
+                currentNoteId = null;
+                els.editorContainer.classList.add('hidden');
+                els.noNoteSelected.classList.remove('hidden');
+                renderNotesList(els.searchNote.value);
+                
+                // Exit PiP if it's the deleted note
+                if (isPipActive && document.pictureInPictureElement) {
+                    document.exitPictureInPicture().catch(()=>{});
+                }
+            }
+        }
+
+        els.btnNewNote.addEventListener('click', createNewNote);
+        els.btnSaveNote.addEventListener('click', saveNote);
+        els.btnDeleteNote.addEventListener('click', deleteCurrentNote);
+        // --- Smart Feature: Extract & Sync Reminders from Note Text ---
+        function extractTimeReminders(noteId, text) {
+            if (!noteId) return;
+
+            // Xóa các nhắc nhở cũ thuộc về ghi chú này trước khi tạo lại theo văn bản mới
+            const initialCount = reminders.length;
+            reminders = reminders.filter(r => r.noteId !== noteId);
+
+            if (!text || !text.trim()) {
+                if (reminders.length !== initialCount) {
+                    saveReminders();
+                    renderReminders();
+                }
+                return;
+            }
+
+            // Regex hỗ trợ các dạng mốc giờ kèm từ nhận diện buổi (sáng, trưa, chiều, tối, đêm, am, pm)
+            const timeRegex = /(sáng|trưa|chiều|tối|đêm)?\s*\b([0-1]?[0-9]|2[0-3])\s*([h|g|:])\s*([0-5][0-9])?\s*(sáng|trưa|chiều|tối|đêm|am|pm|a\.m\.|p\.m\.)?\b/gi;
+            let match;
+            const addedTimes = new Set();
+
+            while ((match = timeRegex.exec(text)) !== null) {
+                let hourNum = parseInt(match[2], 10);
+                const modifier = (match[1] || match[5] || '').toLowerCase();
+
+                const isPm = /chiều|tối|đêm|pm/.test(modifier);
+                const isAm = /sáng|am/.test(modifier);
+                const isTrua = /trưa/.test(modifier);
+
+                // Quy đổi giờ sang 24h (PM / AM)
+                if (isPm) {
+                    if (hourNum < 12) hourNum += 12;
+                    else if (hourNum === 12 && /tối|đêm/.test(modifier)) hourNum = 0; // 12h đêm = 00:00
+                } else if (isAm) {
+                    if (hourNum === 12) hourNum = 0; // 12h sáng = 00:00
+                } else if (isTrua) {
+                    if (hourNum < 12 && hourNum !== 12) hourNum += 12; // 1h trưa = 13:00
+                }
+
+                const hourStr = String(hourNum).padStart(2, '0');
+                const minStr = match[4] ? String(match[4]).padStart(2, '0') : '00';
+                const timeStr = `${hourStr}:${minStr}`;
+
+                if (addedTimes.has(timeStr)) continue;
+                addedTimes.add(timeStr);
+
+                // Trích xuất ngữ cảnh/nội dung xung quanh mốc thời gian
+                const matchIndex = match.index;
+                const matchLen = match[0].length;
+
+                const lineStart = text.lastIndexOf('\n', matchIndex) + 1;
+                let lineEnd = text.indexOf('\n', matchIndex + matchLen);
+                if (lineEnd === -1) lineEnd = text.length;
+
+                let lineSnippet = text.substring(lineStart, lineEnd).trim();
+                let contextText = lineSnippet.replace(match[0], '').replace(/\s+/g, ' ').trim();
+                contextText = contextText.replace(/^(lúc|vào)\s+/i, '').trim();
+
+                if (!contextText) contextText = "Nhắc nhở từ ghi chú";
+
+                reminders.push({
+                    id: Date.now().toString() + '_' + Math.random().toString(36).substr(2, 4),
+                    noteId: noteId,
+                    text: contextText.length > 35 ? contextText.substring(0, 35) + '...' : contextText,
+                    time: timeStr,
+                    completed: false,
+                    notified: false,
+                    autoGenerated: true
+                });
+            }
+
+            saveReminders();
+            renderReminders();
+        }
+
+        // Mock AI Tools
+        function showToast(title, msg, type='info') {
+            const toast = document.createElement('div');
+            const colorClass = type === 'success' ? 'border-emerald-400 text-emerald-800 bg-emerald-50' : 
+                               type === 'error' ? 'border-rose-400 text-rose-800 bg-rose-50' : 
+                               'border-sky-400 text-sky-800 bg-sky-50';
+                               
+            toast.className = `fixed bottom-4 left-4 right-4 sm:left-1/2 sm:right-auto sm:transform sm:-translate-x-1/2 border px-4 py-3 rounded-xl shadow-lg z-[100] animate-in slide-in-from-bottom flex flex-col items-center justify-center ${colorClass}`;
+            toast.innerHTML = `<span class="font-bold text-xs uppercase mb-1">${title}</span><span class="text-xs text-center">${msg}</span>`;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                if (document.body.contains(toast)) {
+                    toast.classList.add('fade-out');
+                    setTimeout(() => { 
+                        if (document.body.contains(toast)) document.body.removeChild(toast);
+                    }, 300);
+                }
+            }, 3000);
+        }
+
+        els.btnAiImprove.addEventListener('click', () => {
+            if(!els.contentInput.value) return showToast('Lỗi', 'Vui lòng nhập nội dung trước', 'error');
+            const loadingText = "Đang xử lý...";
+            const originalText = els.contentInput.value;
+            els.contentInput.value = loadingText;
+            
+            setTimeout(() => {
+                els.contentInput.value = "Nội dung đã được làm mượt bởi AI: \n\n" + originalText + "\n\n(Chức năng đang mô phỏng)";
+                saveNote();
+                showToast('Thành công', 'Đã xử lý văn bản', 'success');
+            }, 1000);
+        });
+
+        els.btnAiSummarize.addEventListener('click', () => {
+             if(!els.contentInput.value) return showToast('Lỗi', 'Vui lòng nhập nội dung trước', 'error');
+             showToast('Tính năng', 'Tính năng tóm tắt sẽ sớm ra mắt', 'info');
+        });
+        
+        els.btnAiTodos.addEventListener('click', () => {
+             if(!els.contentInput.value) return showToast('Lỗi', 'Vui lòng nhập nội dung trước', 'error');
+             const content = els.contentInput.value;
+             els.contentInput.value = content + "\n\n- [ ] Nhiệm vụ 1\n- [ ] Nhiệm vụ 2\n- [ ] Nhiệm vụ 3";
+             saveNote();
+             showToast('Thành công', 'Đã tạo danh sách To-do', 'success');
+        });
+
+        // Initialize App
+        renderNotesList();
+        if (notes.length > 0) {
+            loadNote(notes[0].id);
+        }
+
+        
+        // Settings Modal Handlers
+        els.btnOpenSettings.addEventListener('click', () => {
+            // Load current settings to UI
+            els.settingSoundType.value = settings.soundType;
+            els.settingVolume.value = settings.volume;
+            els.settingVolumeLabel.textContent = `${settings.volume}%`;
+            els.settingVitalToggle.checked = settings.vitalEnabled;
+            els.settingVitalInterval.value = settings.vitalIntervalMinutes;
+
+            els.settingsModal.classList.remove('hidden');
+        });
+
+        els.btnCloseSettings.addEventListener('click', () => {
+            els.settingsModal.classList.add('hidden');
+        });
+
+        // Tự động đóng modal cài đặt khi bấm ra vùng nền mờ bên ngoài
+        els.settingsModal.addEventListener('click', (e) => {
+            if (e.target === els.settingsModal) els.settingsModal.classList.add('hidden');
+        });
+
+        els.settingVolume.addEventListener('input', (e) => {
+            els.settingVolumeLabel.textContent = `${e.target.value}%`;
+        });
+
+        els.btnTestSound.addEventListener('click', () => {
+            playCustomSound(els.settingSoundType.value, parseInt(els.settingVolume.value));
+        });
+
+        els.btnSaveSettings.addEventListener('click', () => {
+            settings = {
+                soundType: els.settingSoundType.value,
+                volume: parseInt(els.settingVolume.value),
+                vitalEnabled: els.settingVitalToggle.checked,
+                vitalIntervalMinutes: parseInt(els.settingVitalInterval.value)
+            };
+            
+            localStorage.setItem('user_settings', JSON.stringify(settings));
+            applyVitalSettings();
+            
+            els.settingsModal.classList.add('hidden');
+            showToast('Thành công', 'Đã lưu cài đặt hệ thống.', 'success');
+        });
+
+        // Vital Alerts Logic
+        const vitalTips = [
+            { icon: '🥛', title: 'Đã đến lúc uống nước!', msg: 'Một ngụm nước ấm sẽ giúp bạn tỉnh táo và bảo vệ thanh quản.' },
+            { icon: '👀', title: 'Quy tắc 20-20-20', msg: 'Rời mắt khỏi màn hình, nhìn xa 6m (20ft) trong 20 giây để giảm mỏi mắt nhé.' },
+            { icon: '🧘', title: 'Kéo căng cơ thể', msg: 'Vươn vai, vặn mình sang hai bên để giãn cột sống và giải phóng căng thẳng cơ bắp.' },
+            { icon: '🫁', title: 'Hít thở sâu', msg: 'Dành 1 phút hít thở chậm: Hít vào 4s, giữ 4s, thở ra 4s. Giúp não bộ nạp oxy.' },
+            { icon: '🚶', title: 'Đứng lên đi lại', msg: 'Ngồi quá lâu không tốt cho tuần hoàn máu. Đứng lên đi bộ vài bước quanh phòng nhé.' }
+        ];
+
+        function applyVitalSettings() {
+            // Update Badge
+            if (settings.vitalEnabled) {
+                els.vitalBadge.innerHTML = `<i class="fa-solid fa-heart-pulse text-emerald-500"></i> Sinh tồn: ${settings.vitalIntervalMinutes}p`;
+                els.vitalBadge.classList.replace('bg-slate-100', 'bg-emerald-100');
+                els.vitalBadge.classList.replace('text-slate-500', 'text-emerald-700');
+            } else {
+                els.vitalBadge.innerHTML = `<i class="fa-solid fa-bell-slash text-slate-400"></i> Sinh tồn: Tắt`;
+                els.vitalBadge.classList.replace('bg-emerald-100', 'bg-slate-100');
+                els.vitalBadge.classList.replace('text-emerald-700', 'text-slate-500');
+            }
+
+            // Reset Timer
+            if (vitalTimerInterval) clearInterval(vitalTimerInterval);
+            
+            if (settings.vitalEnabled) {
+                const intervalMs = settings.vitalIntervalMinutes * 60 * 1000;
+                lastVitalTime = Date.now();
+                vitalTimerInterval = setInterval(() => checkVitalAlert(intervalMs), 10000); // Check every 10s
+            }
+        }
+
+        function checkVitalAlert(intervalMs) {
+            const now = Date.now();
+            if (now - lastVitalTime >= intervalMs) {
+                showVitalAlertModal();
+                lastVitalTime = now; // Reset timer
+            }
+        }
+
+        function showVitalAlertModal() {
+            // Randomly select a tip
+            const tip = vitalTips[Math.floor(Math.random() * vitalTips.length)];
+            
+            els.vitalAlertIcon.textContent = tip.icon;
+            els.vitalAlertTitle.textContent = tip.title;
+            els.vitalAlertMsg.textContent = tip.msg;
+            els.vitalAlertTag.textContent = `Nhắc sau ${settings.vitalIntervalMinutes}p`;
+
+            playCustomSound('chime', settings.volume * 0.5); // Softer sound for vitals
+
+            els.vitalAlertModal.classList.remove('hidden');
+            // Allow display block to render before animating opacity/transform
+            setTimeout(() => {
+                els.vitalAlertModal.classList.remove('opacity-0', 'translate-y-4');
+            }, 10);
+        }
+
+        function hideVitalAlertModal() {
+            els.vitalAlertModal.classList.add('opacity-0', 'translate-y-4');
+            setTimeout(() => {
+                els.vitalAlertModal.classList.add('hidden');
+            }, 300);
+        }
+
+        els.btnTriggerTestVital.addEventListener('click', () => {
+            showVitalAlertModal();
+        });
+
+        els.btnCloseVitalModal.addEventListener('click', hideVitalAlertModal);
+        els.btnVitalAck.addEventListener('click', hideVitalAlertModal);
+        
+        els.btnVitalSnooze.addEventListener('click', () => {
+            hideVitalAlertModal();
+            // Snooze adds 10 mins but modifies the lastVitalTime to trigger sooner
+            const intervalMs = settings.vitalIntervalMinutes * 60 * 1000;
+            const snoozeMs = 10 * 60 * 1000;
+            // Set lastVitalTime such that it triggers in 10 mins
+            lastVitalTime = Date.now() - intervalMs + snoozeMs; 
+            showToast('Snooze', 'Sẽ nhắc lại sau 10 phút', 'info');
+        });
+
+        // Initialize Vital Settings
+        applyVitalSettings();
+
+
+        const tarotCards = [
+            { icon: '🌟', title: 'Ngôi Sao Hy Vọng', elem: 'Khí', num: '#01', sub: 'Tích cực & Sáng tạo',
+              msg: 'Mọi nỗ lực nhỏ mỗi ngày đều đang âm thầm tích lũy thành thành công lớn. Hãy mỉm cười và tự tin bước tiếp!',
+              tip: 'Dành 15 phút hôm nay để làm một việc bạn thực sự yêu thích để nuôi dưỡng tâm hồn.' },
+            { icon: '🌱', title: 'Mầm Xanh Kiên Nhẫn', elem: 'Đất', num: '#04', sub: 'Bền bỉ & Nuôi dưỡng',
+              msg: 'Đừng vội vàng. Những điều tuyệt vời nhất cần thời gian để phát triển. Sự kiên nhẫn của bạn sẽ được đền đáp.',
+              tip: 'Bổ sung thêm rau xanh vào bữa ăn hôm nay và uống đủ 2 lít nước.' },
+            { icon: '🔥', title: 'Ngọn Lửa Đam Mê', elem: 'Lửa', num: '#07', sub: 'Nhiệt huyết & Hành động',
+              msg: 'Năng lượng đang tràn đầy. Đây là lúc lý tưởng để bắt tay vào thực hiện mục tiêu mà bạn đang chần chừ.',
+              tip: 'Vận động nhẹ nhàng 20 phút để kích thích tuần hoàn máu, giúp não bộ nhạy bén hơn.' },
+            { icon: '💧', title: 'Giọt Nước Chữa Lành', elem: 'Nước', num: '#12', sub: 'Cảm xúc & Thanh lọc',
+              msg: 'Hãy cho phép bản thân nghỉ ngơi nếu thấy mệt. Đôi khi lùi lại một bước là để tiến xa hơn ba bước.',
+              tip: 'Tắm nước ấm tối nay và nghe một bản nhạc thiền để thanh lọc tâm trí trước khi ngủ.' },
+            { icon: '☀️', title: 'Ánh Dương Rực Rỡ', elem: 'Lửa', num: '#19', sub: 'Thành công & Lan tỏa',
+              msg: 'Bạn mang trong mình ánh sáng ấm áp. Hãy lan tỏa sự tích cực ấy đến những người xung quanh ngày hôm nay.',
+              tip: 'Phơi nắng sáng sớm (trước 8h) khoảng 10 phút để tổng hợp Vitamin D, tăng cường miễn dịch.' }
+        ];
+
+        let hasDrawnCardToday = false;
+
+        els.btnOpenDailyEnergy.addEventListener('click', () => {
+            els.dailyEnergyModal.classList.remove('hidden');
+            resetCard();
+        });
+
+        els.btnCloseDailyEnergy.addEventListener('click', () => {
+            els.dailyEnergyModal.classList.add('hidden');
+        });
+
+        // Tự động đóng modal góc năng lượng khi bấm ra vùng nền mờ bên ngoài
+        els.dailyEnergyModal.addEventListener('click', (e) => {
+            if (e.target === els.dailyEnergyModal) {
+                els.dailyEnergyModal.classList.add('hidden');
+            }
+        });
+        
+        els.btnCloseEnergyDone.addEventListener('click', () => {
+            els.dailyEnergyModal.classList.add('hidden');
+            if(hasDrawnCardToday) showToast('Chúc ngày mới', 'Năng lượng đã được nạp đầy! Bắt đầu thôi! 🔥', 'success');
+        });
+
+        function resetCard() {
+            els.cardInner.classList.remove('flipped');
+            els.cardDetailsBox.classList.add('hidden');
+            hasDrawnCardToday = false;
+        }
+
+        els.cardFlipper.addEventListener('click', () => {
+            if (hasDrawnCardToday) return; // Prevent clicking again if already drawn
+
+            // Draw a random card
+            const randomCard = tarotCards[Math.floor(Math.random() * tarotCards.length)];
+            
+            // Populate card data (back of card)
+            els.cardElement.textContent = `⚛️ Yếu tố: ${randomCard.elem}`;
+            els.cardNumber.textContent = randomCard.num;
+            els.cardIcon.textContent = randomCard.icon;
+            els.cardTitle.textContent = randomCard.title;
+            els.cardSubtitle.textContent = randomCard.sub;
+            
+            // Populate details data (below card)
+            els.cardMessage.textContent = `"${randomCard.msg}"`;
+            els.cardHealthTip.textContent = randomCard.tip;
+
+            // Flip animation
+            els.cardInner.classList.add('flipped');
+            playCustomSound('chime', settings.volume);
+
+            // Show details after flip completes
+            setTimeout(() => {
+                els.cardDetailsBox.classList.remove('hidden');
+                hasDrawnCardToday = true;
+            }, 700);
+        });
+
+        els.btnDrawAgain.addEventListener('click', () => {
+            resetCard();
+        });
+
+    </script>
+</body>
+</html>
